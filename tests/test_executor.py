@@ -1,4 +1,5 @@
 import json
+import os
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -131,6 +132,26 @@ class ExecutorTests(unittest.TestCase):
         self.assertEqual(result["category"], "unknown")
         self.assertIsNone(result["strategy"])
         self.assertFalse(result["retryable"])
+
+
+    def test_portable_task_report_is_written_outside_project_and_uses_logical_reference(self):
+        with tempfile.TemporaryDirectory() as temp:
+            base = Path(temp)
+            project = base / "project"
+            project.mkdir()
+            data_root = base / "PortableData" / ".cerebro"
+            with patch.dict(os.environ, {"BOTPYTON_DATA_DIR": str(data_root)}, clear=False):
+                executor = TaskExecutor(project)
+                report_ref = executor._write_report({
+                    "task_id": "PORTABLE-REPORT-001",
+                    "status": "succeeded",
+                    "ok": True,
+                    "verification": {"all_passed": True, "checks": [{"type": "fixture", "ok": True}]},
+                })
+            self.assertRegex(report_ref, r"^@botpyton-data/reports/[0-9a-f]{16}\.json$")
+            report_file = data_root / report_ref.removeprefix("@botpyton-data/")
+            self.assertTrue(report_file.is_file())
+            self.assertFalse((project / ".cerebro").exists())
 
 
 if __name__ == "__main__":

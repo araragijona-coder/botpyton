@@ -55,11 +55,18 @@ def _local_app_data(env: dict[str, str] | None = None) -> Path:
         raise ValueError("LOCALAPPDATA could not be validated.") from exc
 
 
+def _quarantine_base(env: dict[str, str] | None = None) -> Path:
+    environ = os.environ if env is None else env
+    if is_portable_data_mode(environ=environ):
+        return get_app_data_root(environ=environ)
+    return _local_app_data(environ)
+
+
 def _quarantine_root(env: dict[str, str] | None = None) -> Path:
     environ = os.environ if env is None else env
     if is_portable_data_mode(environ=environ):
-        return get_app_data_root(environ=environ) / "pc-care" / "BrowserCacheQuarantine"
-    return _local_app_data(environ) / "BOTPYTON" / "BrowserCacheQuarantine"
+        return _quarantine_base(environ) / "pc-care" / "BrowserCacheQuarantine"
+    return _quarantine_base(environ) / "BOTPYTON" / "BrowserCacheQuarantine"
 
 
 def _path_has_link_from(path: Path, stop: Path) -> bool:
@@ -263,7 +270,7 @@ def _manifest_location(path_value: str | Path, env: dict[str, str] | None = None
     if not path.is_absolute() or path.name != "manifest.json" or _is_link_or_reparse(path):
         raise ValueError("Select an absolute manifest.json path from a BOTPYTON browser-cache quarantine session.")
     root = _quarantine_root(env)
-    local_root = _local_app_data(env)
+    local_root = _quarantine_base(env)
     if _path_has_link_from(root, local_root) or not root.exists() or _is_link_or_reparse(root):
         raise ValueError("BOTPYTON browser-cache quarantine root is unavailable or contains a link/reparse component.")
     root = root.resolve(strict=True)
@@ -418,7 +425,7 @@ def quarantine_application_cache_candidates(
             })
 
         root = _quarantine_root(env)
-        if _path_has_link_from(root, _local_app_data(env)):
+        if _path_has_link_from(root, _quarantine_base(env)):
             return {**base_report, "status": "cache_quarantine_blocked", "moved_count": 0, "note": "Quarantine root contains a link/reparse component."}
         root.mkdir(parents=True, exist_ok=True)
         if _is_link_or_reparse(root):

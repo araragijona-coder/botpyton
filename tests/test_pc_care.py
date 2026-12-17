@@ -1214,5 +1214,16 @@ class PcCareTests(unittest.TestCase):
 
 
 
+    def test_portable_pc_care_audit_and_quarantine_roots_use_data_store(self):
+        from bot.pc_care import _default_pc_care_audit_dir, _default_quarantine_root
+
+        with tempfile.TemporaryDirectory() as temp:
+            data_root = Path(temp) / "PortableData" / ".cerebro"
+            data_root.mkdir(parents=True)
+            with patch.dict(os.environ, {"BOTPYTON_DATA_DIR": str(data_root)}, clear=False):
+                self.assertEqual(_default_pc_care_audit_dir(), data_root / "pc-care" / "audit")
+                self.assertEqual(_default_quarantine_root(), data_root / "pc-care" / "Quarantine")
+
+
 if __name__ == "__main__":
     unittest.main()

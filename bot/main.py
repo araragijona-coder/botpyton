@@ -279,10 +279,6 @@ def main(argv: list[str] | None = None) -> int:
     )
     reported_memory_limit = args.resource_memory_limit_mb
     try:
-        if args.memory is None:
-            args.memory = str(default_memory_path())
-        if is_portable_data_mode() and args.architect_workspace_parent is None:
-            args.architect_workspace_parent = str(default_workspace_parent())
         environment_limit = read_environment_memory_limit()
         requested_limit = args.resource_memory_limit_mb
         if requested_limit is not None and environment_limit is not None and requested_limit != environment_limit:
@@ -359,6 +355,19 @@ def main(argv: list[str] | None = None) -> int:
             },
         })
         return 2
+    try:
+        if args.memory is None:
+            args.memory = str(default_memory_path())
+    except DataPathError as exc:
+        _print_json({
+            "status": "blocked",
+            "error": str(exc),
+            "data_store_validated": False,
+            "network_used": False,
+            "ai_enabled": False,
+        })
+        return 2
+
     response_writer: ArchitectResponseWriter | None = None
     try:
         if args.architect_workspace_parent is not None and not (args.architect_order or args.architect_inbox):
@@ -459,7 +468,7 @@ def main(argv: list[str] | None = None) -> int:
             requested_workspace_parent = (
                 str(Path(args.architect_workspace_parent).expanduser())
                 if args.architect_workspace_parent is not None
-                else "~/.botpyton/workspaces"
+                else str(default_workspace_parent())
             )
             workspace_policy = {
                 "mode": "isolated_git_worktree" if requires_isolated_workspace else "not_required",

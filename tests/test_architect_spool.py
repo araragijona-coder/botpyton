@@ -1,5 +1,6 @@
 import contextlib
 import hashlib
+import os
 import io
 import json
 import shutil
@@ -7,6 +8,7 @@ import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from bot.architect_spool import ArchitectSpoolError, _response_path, run_order_spool
 from bot.architect_order_contract import validate_architect_order
@@ -549,6 +551,47 @@ class ArchitectSpoolTests(unittest.TestCase):
             self.assertEqual(response["next_action"]["action"], "inspect_response_integrity")
             saved_original = json.loads(response_path.read_text(encoding="utf-8"))
             self.assertEqual(saved_original["validation"]["task_ids"], ["FORGED-TASK-ID"])
+
+
+    def test_portable_report_reference_is_verified_from_separate_data_root(self):
+        from bot.architect_spool import _inspect_task_report
+
+        with tempfile.TemporaryDirectory() as temp:
+            base = Path(temp)
+            project = base / "project"
+            project.mkdir()
+            data_root = base / "PortableData" / ".cerebro"
+            reports = data_root / "reports"
+            reports.mkdir(parents=True)
+            task_id = "PORTABLE-SPOOL-REPORT"
+            safe_id = hashlib.sha256(task_id.encode("utf-8")).hexdigest()[:16]
+            report = {
+                "task_id": task_id,
+                "status": "succeeded",
+                "ok": True,
+                "verification": {
+                    "all_passed": True,
+                    "checks": [{"type": "python_syntax", "ok": True}],
+                },
+            }
+            (reports / f"{safe_id}.json").write_text(json.dumps(report), encoding="utf-8")
+            report_ref = f"@botpyton-data/reports/{safe_id}.json"
+            with patch.dict(os.environ, {"BOTPYTON_DATA_DIR": str(data_root)}, clear=False):
+                evidence = _inspect_task_report(project, task_id, report_ref)
+            self.assertEqual(evidence["status"], "verified_success")
+            self.assertTrue(evidence["verified_success"])
+
+    def test_portable_report_reference_is_rejected_without_portable_mode(self):
+        from bot.architect_spool import _inspect_task_report
+
+        with tempfile.TemporaryDirectory() as temp, patch.dict(os.environ, {}, clear=True):
+            report_root = Path(temp)
+            evidence = _inspect_task_report(
+                report_root, "TASK-REPORT",
+                "@botpyton-data/reports/0123456789abcdef.json",
+            )
+        self.assertEqual(evidence["status"], "portable_data_reference_without_portable_mode")
+        self.assertFalse(evidence["verified_success"])
 
 
 if __name__ == "__main__":

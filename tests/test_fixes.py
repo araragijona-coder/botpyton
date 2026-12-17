@@ -1,9 +1,11 @@
 import json
+import os
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
-from bot.fixes import apply_known_fix
+from bot.fixes import _backup_original, apply_known_fix
 
 
 class KnownFixTests(unittest.TestCase):
@@ -123,6 +125,22 @@ class KnownFixTests(unittest.TestCase):
         fix = outcome["actions"][0]["details"]
         self.assertTrue(fix["applied"])
         self.assertEqual(target.read_text(encoding="utf-8"), "if True:\n    value = 9\n")
+
+
+    def test_portable_repair_backup_uses_external_data_store_reference(self):
+        with tempfile.TemporaryDirectory() as temp:
+            base = Path(temp)
+            project = base / "project"
+            project.mkdir()
+            target = project / "app.py"
+            target.write_text("print('original')\n", encoding="utf-8")
+            data_root = base / "PortableData" / ".cerebro"
+            with patch.dict(os.environ, {"BOTPYTON_DATA_DIR": str(data_root)}, clear=False):
+                backup_ref = _backup_original(project, target, "app.py", "print('original')\n")
+            self.assertTrue(backup_ref.startswith("@botpyton-data/backups/"))
+            backup_file = data_root / backup_ref.removeprefix("@botpyton-data/")
+            self.assertEqual(backup_file.read_text(encoding="utf-8"), "print('original')\n")
+            self.assertFalse((project / ".cerebro").exists())
 
 
 if __name__ == "__main__":

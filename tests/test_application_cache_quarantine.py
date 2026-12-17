@@ -15,6 +15,7 @@ from bot.application_cache_quarantine import (
     preview_application_cache_restore,
     quarantine_application_cache_candidates,
     restore_application_cache_quarantine,
+    _quarantine_root,
 )
 
 
@@ -487,6 +488,39 @@ class ApplicationCacheQuarantineTests(unittest.TestCase):
             self.assertEqual(preview["ready_count"], 0)
             self.assertTrue(quarantined.is_file())
             self.assertFalse(chosen.exists())
+
+
+    def test_portable_browser_cache_quarantine_stores_and_restores_outside_localappdata(self):
+        now = 1_700_000_000.0
+        with tempfile.TemporaryDirectory() as tmp:
+            local, chosen, _untouched, env = self._fixture(tmp, now)
+            data_root = Path(tmp) / "PortableData" / ".cerebro"
+            data_root.mkdir(parents=True)
+            env["BOTPYTON_DATA_DIR"] = str(data_root)
+            self.assertEqual(
+                _quarantine_root(env),
+                data_root / "pc-care" / "BrowserCacheQuarantine",
+            )
+            result = quarantine_application_cache_candidates(
+                [str(chosen.resolve())],
+                confirmation=CACHE_QUARANTINE_CONFIRMATION,
+                env=env,
+                windows=True,
+            )
+            self.assertEqual(result["status"], "cache_quarantined", result.get("failure_detail") or result.get("note"))
+            manifest_path = Path(result["manifest_path"])
+            self.assertTrue(manifest_path.is_relative_to(data_root))
+            self.assertFalse(manifest_path.is_relative_to(local))
+            preview = preview_application_cache_restore(manifest_path, env=env, windows=True)
+            self.assertEqual(preview["status"], "restore_preview_complete")
+            restored = restore_application_cache_quarantine(
+                manifest_path,
+                confirmation=CACHE_RESTORE_CONFIRMATION,
+                env=env,
+                windows=True,
+            )
+            self.assertEqual(restored["status"], "cache_restored")
+            self.assertEqual(chosen.read_bytes(), b"selected cache")
 
 
 if __name__ == "__main__":

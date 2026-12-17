@@ -78,6 +78,8 @@ Se añadió un resolvedor centralizado en \`bot/data_paths.py\`. El cambio conse
 - Los informes externos usan referencias lógicas \`@botpyton-data/reports/<sha16>.json\`. El recuperador de órdenes solo las acepta en modo portable, mantiene la comprobación de SHA/identidad y no amplía el patrón a rutas arbitrarias. Los informes históricos \`.cerebro/reports/<sha16>.json\` siguen siendo válidos.
 - Los archivos de configuración y logs/auditorías de agentes locales indicados por una configuración explícita continúan respetando esa ruta explícita; no se copian de forma implícita.
 - No se exportan credenciales ni secretos al disco portable.
+- La configuración de la ruta de datos se resuelve antes de crear cola o informes; el perfil `--system-profile` informa modo y ubicación. El modo fuente no cambia de ruta automáticamente.
+- La cuarentena del navegador sigue inspeccionando perfiles en `%LOCALAPPDATA%`, pero sus manifiestos y archivos apartados van al almacén portable cuando el modo portable está activo.
 
 ### Límite de la migración
 

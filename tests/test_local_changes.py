@@ -1,5 +1,6 @@
 import hashlib
 import json
+import os
 import tempfile
 import threading
 import unittest
@@ -667,6 +668,34 @@ class LocalChangePlanTests(unittest.TestCase):
             self.assertEqual(read_local_plan(path)["schema_version"], 1)
             with self.assertRaises(LocalChangeError):
                 read_local_plan(path, max_bytes=2)
+
+
+    def test_portable_default_backups_are_stored_outside_the_modified_project(self):
+        with tempfile.TemporaryDirectory() as temp:
+            base = Path(temp)
+            project = base / "project"
+            project.mkdir()
+            target = project / "app.py"
+            original = b"print('old')\n"
+            target.write_bytes(original)
+            data_root = base / "PortableData" / ".cerebro"
+            plan = {
+                "schema_version": 1,
+                "task_id": "portable-backup",
+                "changes": [{
+                    "path": "app.py",
+                    "content": "print('new')\n",
+                    "expected_sha256": digest(original),
+                }],
+            }
+            with patch.dict(os.environ, {"BOTPYTON_DATA_DIR": str(data_root)}, clear=False):
+                result = apply_local_change_plan(plan, project)
+            self.assertEqual(target.read_text(encoding="utf-8"), "print('new')\n")
+            self.assertEqual(len(result["backups"]), 1)
+            backup_file = Path(result["backups"][0]["backup_path"])
+            self.assertTrue(backup_file.is_relative_to(data_root))
+            self.assertEqual(backup_file.read_bytes(), original)
+            self.assertFalse((project / ".cerebro").exists())
 
 
 if __name__ == "__main__":

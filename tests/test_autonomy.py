@@ -1,7 +1,9 @@
 import json
+import os
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from bot.autonomy import (
     AutonomousCycleError,
@@ -133,6 +135,26 @@ class AutonomousCycleTests(unittest.TestCase):
         attempt = json.loads((report_dir / "attempt-001.json").read_text(encoding="utf-8"))
         self.assertEqual(attempt["repair"]["reason"], "attempt_limit_reached; no unverified final repair will be made")
         self.assertFalse(attempt["repair"]["applied"])
+
+
+    def test_portable_cycle_reports_are_written_outside_the_project(self):
+        with tempfile.TemporaryDirectory() as temp:
+            base = Path(temp)
+            project = base / "project"
+            project.mkdir()
+            (project / "tests").mkdir()
+            data_root = base / "PortableData" / ".cerebro"
+            with patch.dict(os.environ, {"BOTPYTON_DATA_DIR": str(data_root)}, clear=False), \
+                 patch("bot.autonomy._run_fixed_tests", return_value={
+                     "exit_code": 0, "timed_out": False, "failure_log_tail": ""
+                 }), \
+                 patch("bot.autonomy._verify_repository", return_value={"ok": True}):
+                result = run_autonomous_cycle(project, max_attempts=1, test_timeout_seconds=10)
+            self.assertEqual(result["status"], "succeeded")
+            self.assertTrue(result["report_path"].startswith("@botpyton-data/reports/autonomous-cycles/"))
+            report_file = data_root / result["report_path"].removeprefix("@botpyton-data/")
+            self.assertTrue(report_file.is_file())
+            self.assertFalse((project / ".cerebro").exists())
 
 
 if __name__ == "__main__":
