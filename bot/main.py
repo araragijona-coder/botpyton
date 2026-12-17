@@ -316,7 +316,7 @@ def main(argv: list[str] | None = None) -> int:
         conflicts = [
             name.replace("_", "-")
             for name, value in vars(args).items()
-            if name != "resource_memory_limit_mb" and name not in allowed_local_args and value != parser.get_default(name)
+            if name not in {"resource_memory_limit_mb", "memory"} and name not in allowed_local_args and value != parser.get_default(name)
         ]
         if conflicts:
             parser.error(
@@ -386,7 +386,7 @@ def main(argv: list[str] | None = None) -> int:
             conflicts = [
                 name.replace("_", "-")
                 for name, value in vars(args).items()
-                if name != "resource_memory_limit_mb" and name not in allowed_spool_args and value != parser.get_default(name)
+                if name not in {"resource_memory_limit_mb", "memory"} and name not in allowed_spool_args and value != parser.get_default(name)
             ]
             if conflicts:
                 raise ArchitectSpoolError(
@@ -454,7 +454,7 @@ def main(argv: list[str] | None = None) -> int:
             conflicts = [
                 name.replace("_", "-")
                 for name, value in vars(args).items()
-                if name != "resource_memory_limit_mb" and name not in allowed_order_args and value != parser.get_default(name)
+                if name not in {"resource_memory_limit_mb", "memory"} and name not in allowed_order_args and value != parser.get_default(name)
             ]
             if conflicts:
                 raise ArchitectOrderError(
@@ -671,7 +671,7 @@ def main(argv: list[str] | None = None) -> int:
             conflicts = [
                 name.replace("_", "-")
                 for name, value in vars(args).items()
-                if name != "resource_memory_limit_mb" and name not in allowed_preflight_args and value != parser.get_default(name)
+                if name not in {"resource_memory_limit_mb", "memory"} and name not in allowed_preflight_args and value != parser.get_default(name)
             ]
             if conflicts:
                 raise GitHubOpsError(
@@ -690,7 +690,7 @@ def main(argv: list[str] | None = None) -> int:
             conflicts = [
                 name.replace("_", "-")
                 for name, value in vars(args).items()
-                if name != "resource_memory_limit_mb" and name not in allowed_matrix_args and value != parser.get_default(name)
+                if name not in {"resource_memory_limit_mb", "memory"} and name not in allowed_matrix_args and value != parser.get_default(name)
             ]
             if conflicts:
                 raise OrchestrationError(
