@@ -321,8 +321,7 @@ def _manifest_location(path_value: str | Path, env: dict[str, str] | None = None
             quarantine_path_is_safe = (
                 quarantine_path is not None
                 and quarantine_path.is_absolute()
-                and not quarantine_path.is_symlink()
-                and not _is_link_or_reparse(quarantine_path)
+                and not (os.path.lexists(quarantine_path) and _is_link_or_reparse(quarantine_path))
                 and quarantine_path.resolve(strict=False)
                     == (expected_files / f"{index:03d}.cache").resolve(strict=False)
             )
