@@ -122,6 +122,13 @@ class ResourceManagerTests(unittest.TestCase):
         self.assertEqual(kernel32.AssignProcessToJobObject.call_args.args, (77, 88))
         kernel32.CloseHandle.assert_not_called()
 
+    def test_4gb_profile_rejects_a_32bit_size_t_before_creating_windows_job(self):
+        import ctypes
+
+        with mock.patch.object(ctypes, "sizeof", return_value=4):
+            with self.assertRaisesRegex(ResourceManagerError, "requires a 64-bit Python runtime"):
+                resource_manager._create_windows_job(4096)
+
     def test_windows_job_setup_failure_closes_unassigned_handle(self):
         import ctypes
 

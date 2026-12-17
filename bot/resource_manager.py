@@ -68,6 +68,13 @@ def _create_windows_job(memory_limit_mb: int):
     import ctypes
     from ctypes import wintypes
 
+    limit_bytes = memory_limit_mb * MIB
+    max_size_t = (1 << (ctypes.sizeof(ctypes.c_size_t) * 8)) - 1
+    if limit_bytes > max_size_t:
+        raise ResourceManagerError(
+            f"The {memory_limit_mb} MB profile requires a 64-bit Python runtime on Windows"
+        )
+
     class BasicLimitInformation(ctypes.Structure):
         _fields_ = [
             ("PerProcessUserTimeLimit", ctypes.c_longlong),
@@ -132,7 +139,7 @@ def _create_windows_job(memory_limit_mb: int):
     information.BasicLimitInformation.LimitFlags = (
         JOB_OBJECT_LIMIT_JOB_MEMORY | JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
     )
-    information.JobMemoryLimit = memory_limit_mb * MIB
+    information.JobMemoryLimit = limit_bytes
 
     if not kernel32.SetInformationJobObject(
         job,
