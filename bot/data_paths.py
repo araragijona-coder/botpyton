@@ -90,9 +90,18 @@ def get_app_data_root(
     return _safe_absolute_directory(root / ".cerebro", label="Project .cerebro directory")
 
 
-def ensure_data_directory(*parts: str, project_root: str | Path | None = None) -> Path:
+def ensure_data_directory(
+    *parts: str,
+    project_root: str | Path | None = None,
+    data_root: str | Path | None = None,
+) -> Path:
     """Create one controlled data subdirectory and revalidate its path afterwards."""
-    root = get_app_data_root(project_root)
+    if data_root is not None and project_root is not None:
+        raise DataPathError("Specify either project_root or data_root, not both")
+    root = (
+        _safe_absolute_directory(data_root, label="BotPyton data directory")
+        if data_root is not None else get_app_data_root(project_root)
+    )
     target = root
     for part in parts:
         if (

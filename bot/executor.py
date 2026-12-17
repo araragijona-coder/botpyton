@@ -315,7 +315,7 @@ class TaskExecutor:
         return result
 
     def _write_report(self, report: dict[str, Any]) -> str:
-        report_dir = ensure_data_directory("reports", project_root=self.root)
+        report_dir = ensure_data_directory("reports", data_root=self.data_root)
         # Hash the task ID to prevent separators or traversal in user-provided IDs.
         import hashlib
         safe_id = hashlib.sha256(str(report["task_id"]).encode("utf-8")).hexdigest()[:16]

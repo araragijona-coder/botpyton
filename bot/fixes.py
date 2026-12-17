@@ -58,7 +58,7 @@ def _atomic_write(path: Path, text: str) -> None:
 def _backup_original(root: Path, path: Path, relative: str, original: str) -> str:
     digest = hashlib.sha256(relative.encode("utf-8")).hexdigest()[:16]
     data_root = get_app_data_root(root)
-    backup_dir = ensure_data_directory("backups", project_root=root)
+    backup_dir = ensure_data_directory("backups", data_root=data_root)
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
     backup = backup_dir / f"{digest}.{stamp}.bak"
     # Exclusive create prevents silent overwriting of another backup.

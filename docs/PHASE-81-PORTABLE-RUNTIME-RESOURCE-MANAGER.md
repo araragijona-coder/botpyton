@@ -63,3 +63,31 @@ Los datos portables deben usar rutas relativas al directorio de datos, migracion
 - **81.5 — Pruebas de rendimiento:** medir memoria privada/comprometida y CPU en reposo, diagnóstico PC, inspección de repositorio y pruebas de proyecto; no fijar objetivos de consumo sin medición repetible.
 
 La red y el procesador pertenecen siempre al equipo anfitrión donde se ejecuta BotPyton. No se usa el hardware de otra computadora a distancia ni se crea un servicio de red local automáticamente.
+
+
+## Fase 81.2 — Almacenamiento portable separado
+
+Se añadió un resolvedor centralizado en \`bot/data_paths.py\`. El cambio conserva la distribución de rutas anterior en modo fuente y solo separa datos cuando se configura \`BOTPYTON_DATA_DIR\` o se ejecuta una aplicación congelada.
+
+### Contrato de rutas
+
+- \`BOTPYTON_DATA_DIR\` debe ser una ruta absoluta a la carpeta \`.cerebro\` de datos. Se rechazan rutas relativas, vacías, archivos donde se espera un directorio y componentes existentes que sean enlaces simbólicos o puntos de reanálisis de Windows.
+- En una distribución congelada de carpeta \`BOTPYTON-PORTABLE/App/BotPyton.exe\`, la ruta se resuelve automáticamente como \`BOTPYTON-PORTABLE/Data/.cerebro\`. Una variable de entorno explícita tiene prioridad.
+- En el modo fuente sin variable, se mantienen las rutas históricas del proyecto (\`.cerebro\`) y el directorio de copias de seguridad anterior. No se mueve ni se renombra el estado existente.
+- Se encaminan al almacén portable: memoria/cola, informes de tareas, informes de ciclos, respaldos de reparaciones conocidas, respaldos transaccionales de cambios locales, cuarentena/auditoría de PC Care, cuarentena de caché del navegador y worktrees aislados.
+- Los informes externos usan referencias lógicas \`@botpyton-data/reports/<sha16>.json\`. El recuperador de órdenes solo las acepta en modo portable, mantiene la comprobación de SHA/identidad y no amplía el patrón a rutas arbitrarias. Los informes históricos \`.cerebro/reports/<sha16>.json\` siguen siendo válidos.
+- Los archivos de configuración y logs/auditorías de agentes locales indicados por una configuración explícita continúan respetando esa ruta explícita; no se copian de forma implícita.
+- No se exportan credenciales ni secretos al disco portable.
+
+### Límite de la migración
+
+La separación de rutas no copia automáticamente el antiguo \`.cerebro\` del repositorio al nuevo directorio \`Data/.cerebro\`. El original permanece intacto. Antes de distribuir un paquete portable a un equipo con estado previo, falta un importador explícito de datos con vista previa, inventario/hash, confirmación humana, publicación atómica y rollback. Hasta entonces, no se debe apuntar una instalación existente a una carpeta de datos vacía esperando que el sistema haya trasladado su memoria.
+
+Para probar la separación en una sesión fuente:
+
+~~~powershell
+$env:BOTPYTON_DATA_DIR = "D:\BOTPYTON-PORTABLE\Data\.cerebro"
+python -m bot.main --system-profile
+~~~
+
+El perfil informa la ruta real y el modo de almacenamiento. La variable no se añade a los lanzadores actuales para evitar cambiar de ubicación silenciosamente en una instalación existente.

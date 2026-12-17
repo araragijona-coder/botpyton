@@ -162,7 +162,7 @@ def run_autonomous_cycle(
         raise AutonomousCycleError("Repository root must be an existing directory")
 
     data_root = get_app_data_root(base)
-    reports_root = ensure_data_directory("reports", "autonomous-cycles", project_root=base)
+    reports_root = ensure_data_directory("reports", "autonomous-cycles", data_root=data_root)
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
     cycle_id = f"{stamp}-{os.getpid()}"
     report_dir = reports_root / cycle_id
