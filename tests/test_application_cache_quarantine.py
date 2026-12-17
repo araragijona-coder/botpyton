@@ -511,7 +511,7 @@ class ApplicationCacheQuarantineTests(unittest.TestCase):
             self.assertTrue(manifest_path.resolve().is_relative_to(data_root.resolve()))
             self.assertFalse(manifest_path.resolve().is_relative_to(local.resolve()))
             preview = preview_application_cache_restore(manifest_path, env=env, windows=True)
-            self.assertEqual(preview["status"], "restore_preview_complete")
+            self.assertEqual(preview["status"], "restore_preview_complete", preview)
             restored = restore_application_cache_quarantine(
                 manifest_path,
                 confirmation=CACHE_RESTORE_CONFIRMATION,

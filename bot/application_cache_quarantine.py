@@ -316,10 +316,21 @@ def _manifest_location(path_value: str | Path, env: dict[str, str] | None = None
             # Validate them here so a manifest with missing keys is rejected as
             # malformed input instead of raising KeyError after validation.
             raise ValueError("Manifest contains missing or invalid browser/profile/cache-area metadata.")
+        try:
+            quarantine_path = Path(quarantine).expanduser() if isinstance(quarantine, str) else None
+            quarantine_path_is_safe = (
+                quarantine_path is not None
+                and quarantine_path.is_absolute()
+                and not quarantine_path.is_symlink()
+                and not _is_link_or_reparse(quarantine_path)
+                and quarantine_path.resolve(strict=False)
+                    == (expected_files / f"{index:03d}.cache").resolve(strict=False)
+            )
+        except (OSError, RuntimeError, ValueError):
+            quarantine_path_is_safe = False
         if (
             not isinstance(original, str) or not Path(original).is_absolute()
-            or not isinstance(quarantine, str)
-            or Path(quarantine) != expected_files / f"{index:03d}.cache"
+            or not quarantine_path_is_safe
             or not isinstance(size, int) or isinstance(size, bool) or size < 0 or size > MAX_CACHE_FILE_BYTES
             or not isinstance(digest, str) or len(digest) != 64
             or item.get("state") not in {"pending", "moved", "failed", "restored", "skipped_changed"}
