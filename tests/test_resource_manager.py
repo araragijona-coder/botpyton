@@ -2,6 +2,9 @@ from __future__ import annotations
 
 import os
 import unittest
+from pathlib import Path
+from contextlib import redirect_stdout
+from io import StringIO
 from unittest import mock
 
 from bot import resource_manager
@@ -128,6 +131,43 @@ class ResourceManagerTests(unittest.TestCase):
                 resource_manager._create_windows_job(2048)
         kernel32.CloseHandle.assert_called_once_with(77)
         kernel32.AssignProcessToJobObject.assert_not_called()
+
+    def test_cli_explicit_limit_fails_closed_and_reports_the_requested_profile(self):
+        from bot.main import main
+
+        output = StringIO()
+        with mock.patch.object(os, "name", "posix"), redirect_stdout(output):
+            exit_code = main(["--resource-memory-limit-mb", "2048", "--system-profile"])
+        self.assertEqual(exit_code, 2)
+        import json
+        report = json.loads(output.getvalue())
+        self.assertEqual(report["status"], "blocked")
+        self.assertEqual(report["requested_memory_limit_mb"], 2048)
+        self.assertFalse(report["resource_limit_enforced"])
+        self.assertFalse(report["network_used"])
+
+    def test_environment_selected_limit_is_reported_when_platform_rejects_it(self):
+        from bot.main import main
+
+        output = StringIO()
+        with mock.patch.object(os, "name", "posix"), \\
+             mock.patch.dict(os.environ, {ENV_MEMORY_LIMIT: "4096"}), \\
+             redirect_stdout(output):
+            exit_code = main(["--system-profile"])
+        self.assertEqual(exit_code, 2)
+        import json
+        report = json.loads(output.getvalue())
+        self.assertEqual(report["requested_memory_limit_mb"], 4096)
+        self.assertFalse(report["resource_limit_enforced"])
+
+    def test_windows_launcher_errorlevel_order_preserves_2gb_and_4gb_choices(self):
+        root = Path(__file__).resolve().parents[1]
+        for name in ("BOTPYTON.bat", "BOTPYTON-CLI.bat"):
+            source = (root / name).read_text(encoding="utf-8")
+            two_gb = source.index('if errorlevel 2 set "BOTPYTON_RESOURCE_MEMORY_LIMIT_MB=2048"')
+            four_gb = source.index('if errorlevel 3 set "BOTPYTON_RESOURCE_MEMORY_LIMIT_MB=4096"')
+            self.assertLess(two_gb, four_gb, f"{name} must process errorlevel 2 before errorlevel 3")
+            self.assertIn("memoria comprometida total", source)
 
     def test_job_creation_failure_does_not_report_an_enforced_limit(self):
         with mock.patch.object(resource_manager.os, "name", "nt"), \

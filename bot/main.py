@@ -273,6 +273,7 @@ def main(argv: list[str] | None = None) -> int:
         ResourceManagerError, apply_process_tree_memory_limit,
         get_process_tree_resource_status, read_environment_memory_limit,
     )
+    reported_memory_limit = args.resource_memory_limit_mb
     try:
         environment_limit = read_environment_memory_limit()
         requested_limit = args.resource_memory_limit_mb
@@ -281,6 +282,7 @@ def main(argv: list[str] | None = None) -> int:
                 "The CLI memory limit conflicts with BOTPYTON_RESOURCE_MEMORY_LIMIT_MB; restart with one matching selection"
             )
         selected_limit = requested_limit if requested_limit is not None else environment_limit
+        reported_memory_limit = selected_limit
         if selected_limit is not None:
             apply_process_tree_memory_limit(selected_limit)
     except ResourceManagerError as exc:
@@ -288,7 +290,7 @@ def main(argv: list[str] | None = None) -> int:
             "status": "blocked",
             "error": str(exc),
             "resource_limit_enforced": False,
-            "requested_memory_limit_mb": args.resource_memory_limit_mb,
+            "requested_memory_limit_mb": reported_memory_limit,
             "network_used": False,
             "ai_enabled": False,
         })
