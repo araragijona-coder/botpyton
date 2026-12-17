@@ -140,9 +140,9 @@ def data_path_reference(
     data_root: str | Path,
 ) -> str:
     """Return a legacy project-relative path or a validated portable-data reference."""
-    target = Path(os.path.abspath(str(Path(path))))
-    project = Path(project_root).resolve()
-    data = Path(data_root)
+    target = Path(path).expanduser().resolve(strict=False)
+    project = Path(project_root).expanduser().resolve(strict=True)
+    data = Path(data_root).expanduser().resolve(strict=False)
     try:
         return target.relative_to(project).as_posix()
     except ValueError:

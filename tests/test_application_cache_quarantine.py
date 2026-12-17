@@ -57,7 +57,7 @@ class ApplicationCacheQuarantineTests(unittest.TestCase):
             self.assertEqual(manifest["items"][0]["sha256"], __import__("hashlib").sha256(b"selected cache").hexdigest())
 
             preview = preview_application_cache_restore(manifest_path, env=env, windows=True)
-            self.assertEqual(preview["status"], "restore_preview_complete")
+            self.assertEqual(preview["status"], "restore_preview_complete", preview)
             self.assertEqual(preview["ready_count"], 1)
             restored = restore_application_cache_quarantine(
                 manifest_path, confirmation=CACHE_RESTORE_CONFIRMATION, env=env, windows=True
@@ -508,8 +508,8 @@ class ApplicationCacheQuarantineTests(unittest.TestCase):
             )
             self.assertEqual(result["status"], "cache_quarantined", result.get("failure_detail") or result.get("note"))
             manifest_path = Path(result["manifest_path"])
-            self.assertTrue(manifest_path.is_relative_to(data_root))
-            self.assertFalse(manifest_path.is_relative_to(local))
+            self.assertTrue(manifest_path.resolve().is_relative_to(data_root.resolve()))
+            self.assertFalse(manifest_path.resolve().is_relative_to(local.resolve()))
             preview = preview_application_cache_restore(manifest_path, env=env, windows=True)
             self.assertEqual(preview["status"], "restore_preview_complete")
             restored = restore_application_cache_quarantine(

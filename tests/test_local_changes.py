@@ -693,7 +693,7 @@ class LocalChangePlanTests(unittest.TestCase):
             self.assertEqual(target.read_text(encoding="utf-8"), "print('new')\n")
             self.assertEqual(len(result["backups"]), 1)
             backup_file = Path(result["backups"][0]["backup_path"])
-            self.assertTrue(backup_file.is_relative_to(data_root))
+            self.assertTrue(backup_file.resolve().is_relative_to(data_root.resolve()))
             self.assertEqual(backup_file.read_bytes(), original)
             self.assertFalse((project / ".cerebro").exists())
 

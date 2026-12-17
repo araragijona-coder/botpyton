@@ -274,6 +274,10 @@ def _manifest_location(path_value: str | Path, env: dict[str, str] | None = None
     if _path_has_link_from(root, local_root) or not root.exists() or _is_link_or_reparse(root):
         raise ValueError("BOTPYTON browser-cache quarantine root is unavailable or contains a link/reparse component.")
     root = root.resolve(strict=True)
+    try:
+        path = path.resolve(strict=True)
+    except (OSError, RuntimeError, ValueError) as exc:
+        raise ValueError("Quarantine manifest is unavailable or its path cannot be resolved safely.") from exc
     session = path.parent
     if session.parent != root or not session.name.startswith("session-") or _path_has_link_from(path, root):
         raise ValueError("Manifest is outside the approved BOTPYTON browser-cache quarantine root.")

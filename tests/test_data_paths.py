@@ -26,7 +26,7 @@ class PortableDataPathTests(unittest.TestCase):
             project.mkdir()
             self.assertEqual(
                 get_app_data_root(project, environ={}, frozen=False),
-                project / ".cerebro",
+                project.resolve() / ".cerebro",
             )
 
     def test_source_memory_default_remains_relative_and_unchanged(self):
@@ -99,7 +99,7 @@ class PortableDataPathTests(unittest.TestCase):
             project = Path(temp) / "project"
             project.mkdir()
             data_root = Path(temp) / "portable" / ".cerebro"
-            legacy = project / ".cerebro" / "reports" / "a" * 0 if False else project / ".cerebro" / "reports" / "0123456789abcdef.json"
+            legacy = project / ".cerebro" / "reports" / "0123456789abcdef.json"
             external = data_root / "reports" / "0123456789abcdef.json"
             self.assertEqual(
                 data_path_reference(legacy, project_root=project, data_root=data_root),
