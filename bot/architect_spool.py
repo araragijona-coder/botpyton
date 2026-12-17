@@ -22,13 +22,14 @@ from .architect_order_response import (
     build_rejected_architect_response,
 )
 from .bounded_io import BoundedReadError, enforce_json_depth, read_bounded_bytes
+from .data_paths import get_app_data_root, is_portable_data_mode
 from .memory import JsonMemory, MemoryError
 from .queue import QueueError, TaskQueue
 from .workspace import WorkspaceError, _git
 
 MAX_SPOOL_DIRECTORY_ENTRIES = 5_000
 MAX_TASK_REPORT_BYTES = 1_000_000
-_TASK_REPORT_PATH = re.compile(r"^\.cerebro/reports/[0-9a-f]{16}\.json$")
+_TASK_REPORT_PATH = re.compile(r"^(?:\.cerebro/reports/|@botpyton-data/reports/)[0-9a-f]{16}\.json$")
 MAX_SPOOL_ORDERS = 500
 MAX_ORDER_BYTES = 600_000
 class ArchitectSpoolError(ValueError):
@@ -236,10 +237,20 @@ def _inspect_task_report(
     relative = PurePosixPath(normalized)
     if relative.as_posix() != normalized or ".." in relative.parts:
         return {"status": "unsafe_report_reference", "verified_success": False}
+    if normalized.startswith("@botpyton-data/"):
+        if not is_portable_data_mode():
+            return {"status": "portable_data_reference_without_portable_mode", "verified_success": False}
+        try:
+            target = get_app_data_root(report_root)
+        except (OSError, RuntimeError, ValueError):
+            return {"status": "portable_data_root_unavailable", "verified_success": False}
+        path_parts = relative.parts[1:]
+    else:
+        target = report_root
+        path_parts = relative.parts
 
-    target = report_root
     info = None
-    for part in relative.parts:
+    for part in path_parts:
         target = target / part
         try:
             info = target.lstat()

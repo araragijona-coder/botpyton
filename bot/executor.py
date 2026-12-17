@@ -10,6 +10,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from .data_paths import data_path_reference, ensure_data_directory, get_app_data_root
 from .diagnostics import diagnose_failure
 from .fixes import apply_known_fix
 from .local_changes import apply_local_change_plan
@@ -65,6 +66,7 @@ class TaskExecutor:
 
     def __init__(self, root: str | Path, *, test_timeout_seconds: int = 120):
         self.root = Path(root).resolve()
+        self.data_root = get_app_data_root(self.root)
         self.test_timeout_seconds = max(1, min(int(test_timeout_seconds), 300))
         if not self.root.is_dir():
             raise ValueError(f"Repository root is not a directory: {self.root}")
@@ -313,9 +315,7 @@ class TaskExecutor:
         return result
 
     def _write_report(self, report: dict[str, Any]) -> str:
-        report_dir = (self.root / ".cerebro" / "reports").resolve()
-        report_dir.relative_to(self.root)
-        report_dir.mkdir(parents=True, exist_ok=True)
+        report_dir = ensure_data_directory("reports", project_root=self.root)
         # Hash the task ID to prevent separators or traversal in user-provided IDs.
         import hashlib
         safe_id = hashlib.sha256(str(report["task_id"]).encode("utf-8")).hexdigest()[:16]
@@ -344,4 +344,4 @@ class TaskExecutor:
                 pass
             except OSError:
                 pass
-        return path.relative_to(self.root).as_posix()
+        return data_path_reference(path, project_root=self.root, data_root=self.data_root)

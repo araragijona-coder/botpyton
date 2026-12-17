@@ -267,14 +267,22 @@ def main(argv: list[str] | None = None) -> int:
                         help="maximum test attempts for --autonomous-cycle (hard maximum: 3)")
     parser.add_argument("--cycle-timeout", type=int, default=120,
                         help="seconds per fixed test attempt for --autonomous-cycle (hard maximum: 120)")
-    parser.add_argument("--memory", default=".cerebro/memory/state.json", help="memory file path")
+    parser.add_argument("--memory", default=None, help="memory file path (default: validated BotPyton data store)")
     args = parser.parse_args(argv)
+    from .data_paths import (
+        DataPathError, default_memory_path, default_workspace_parent,
+        get_app_data_root, is_portable_data_mode,
+    )
     from .resource_manager import (
         ResourceManagerError, apply_process_tree_memory_limit,
         get_process_tree_resource_status, read_environment_memory_limit,
     )
     reported_memory_limit = args.resource_memory_limit_mb
     try:
+        if args.memory is None:
+            args.memory = str(default_memory_path())
+        if is_portable_data_mode() and args.architect_workspace_parent is None:
+            args.architect_workspace_parent = str(default_workspace_parent())
         environment_limit = read_environment_memory_limit()
         requested_limit = args.resource_memory_limit_mb
         if requested_limit is not None and environment_limit is not None and requested_limit != environment_limit:
@@ -285,7 +293,7 @@ def main(argv: list[str] | None = None) -> int:
         reported_memory_limit = selected_limit
         if selected_limit is not None:
             apply_process_tree_memory_limit(selected_limit)
-    except ResourceManagerError as exc:
+    except (ResourceManagerError, DataPathError) as exc:
         _print_json({
             "status": "blocked",
             "error": str(exc),
@@ -918,6 +926,11 @@ def main(argv: list[str] | None = None) -> int:
         if args.system_profile:
             profile = get_system_profile(Path.cwd())
             profile["process_tree_resource_limit"] = get_process_tree_resource_status()
+            profile["data_store"] = {
+                "mode": "portable" if is_portable_data_mode() else "project_local",
+                "root": str(get_app_data_root()),
+                "credentials_exported": False,
+            }
             _print_json(profile)
             return 0
         if args.tools:

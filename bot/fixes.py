@@ -11,6 +11,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from .data_paths import data_path_reference, ensure_data_directory, get_app_data_root
 from .policy import PROTECTED_PATH_PREFIXES
 
 _SKIP_DIRS = {".git", ".venv", "__pycache__", "node_modules", "dist", "build"}
@@ -56,8 +57,8 @@ def _atomic_write(path: Path, text: str) -> None:
 
 def _backup_original(root: Path, path: Path, relative: str, original: str) -> str:
     digest = hashlib.sha256(relative.encode("utf-8")).hexdigest()[:16]
-    backup_dir = root / ".cerebro" / "backups"
-    backup_dir.mkdir(parents=True, exist_ok=True)
+    data_root = get_app_data_root(root)
+    backup_dir = ensure_data_directory("backups", project_root=root)
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
     backup = backup_dir / f"{digest}.{stamp}.bak"
     # Exclusive create prevents silent overwriting of another backup.
@@ -65,7 +66,7 @@ def _backup_original(root: Path, path: Path, relative: str, original: str) -> st
         stream.write(original)
         stream.flush()
         os.fsync(stream.fileno())
-    return backup.relative_to(root).as_posix()
+    return data_path_reference(backup, project_root=root, data_root=data_root)
 
 
 def _no_fix(reason: str, *, rule: str | None = None) -> dict[str, Any]:

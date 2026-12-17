@@ -14,6 +14,7 @@ import subprocess
 import time
 from pathlib import Path
 
+from .data_paths import get_app_data_root, is_portable_data_mode
 from .system_profile import get_system_profile
 from .desktop_app_cache import preview_desktop_app_cache
 
@@ -1730,6 +1731,8 @@ def _write_quarantine_manifest(manifest_path: Path, manifest: dict) -> None:
 
 
 def _default_quarantine_root() -> Path:
+    if is_portable_data_mode():
+        return get_app_data_root() / "pc-care" / "Quarantine"
     local_app_data = os.environ.get("LOCALAPPDATA")
     if local_app_data:
         base = Path(local_app_data).expanduser()
@@ -1797,6 +1800,8 @@ def _sha256_file(path: str | Path, *, byte_limit: int, deadline: float | None = 
 
 
 def _default_pc_care_audit_dir() -> Path:
+    if is_portable_data_mode():
+        return get_app_data_root() / "pc-care" / "audit"
     local_app_data = os.environ.get("LOCALAPPDATA")
     if local_app_data:
         base = Path(local_app_data).expanduser()

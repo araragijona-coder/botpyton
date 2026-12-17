@@ -11,6 +11,7 @@ from typing import Any
 
 from .application_cache import _is_link_or_reparse
 from .bounded_io import BoundedReadError, enforce_json_depth, read_bounded_bytes
+from .data_paths import get_app_data_root, is_portable_data_mode
 from .file_lock import exclusive_file_lock
 
 MAX_FILES = 20
@@ -298,9 +299,18 @@ def apply_local_change_plan(
     )
     validated = _validate_local_change_plan(plan, root)
     base = Path(validated["root"])
-    backup_base_input = Path(backup_root).expanduser() if backup_root else (
-        Path.home() / ".botpyton" / "backups" / hashlib.sha256(str(base).encode("utf-8")).hexdigest()[:16]
-    )
+    if backup_root:
+        backup_base_input = Path(backup_root).expanduser()
+    elif is_portable_data_mode():
+        backup_base_input = (
+            get_app_data_root(base) / "backups"
+            / hashlib.sha256(str(base).encode("utf-8")).hexdigest()[:16]
+        )
+    else:
+        backup_base_input = (
+            Path.home() / ".botpyton" / "backups"
+            / hashlib.sha256(str(base).encode("utf-8")).hexdigest()[:16]
+        )
     _reject_link_components(backup_base_input, "Backup directory")
     backup_base = backup_base_input.resolve()
     try:

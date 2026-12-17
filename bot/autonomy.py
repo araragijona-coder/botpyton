@@ -9,6 +9,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from .data_paths import data_path_reference, ensure_data_directory, get_app_data_root
 from .diagnostics import diagnose_failure
 from .process_runner import ProcessRunnerError, run_process
 from .fixes import apply_known_fix
@@ -160,7 +161,8 @@ def run_autonomous_cycle(
     if not base.is_dir():
         raise AutonomousCycleError("Repository root must be an existing directory")
 
-    reports_root = base / ".cerebro" / "reports" / "autonomous-cycles"
+    data_root = get_app_data_root(base)
+    reports_root = ensure_data_directory("reports", "autonomous-cycles", project_root=base)
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
     cycle_id = f"{stamp}-{os.getpid()}"
     report_dir = reports_root / cycle_id
@@ -234,7 +236,12 @@ def run_autonomous_cycle(
                 summary["finished_at"] = _now()
                 summary["final_verification"] = verification
                 _write_json_atomic(summary_path, summary)
-                return {**summary, "report_path": summary_path.relative_to(base).as_posix()}
+                return {
+                    **summary,
+                    "report_path": data_path_reference(
+                        summary_path, project_root=base, data_root=data_root
+                    ),
+                }
 
             failure_log = _repair_signature(verification)
             attempt_record["diagnostic"] = diagnose_failure(
@@ -292,7 +299,12 @@ def run_autonomous_cycle(
             summary["finished_at"] = _now()
             summary["last_failure"] = attempt_record.get("diagnostic") or attempt_record["verification"]
             _write_json_atomic(summary_path, summary)
-            return {**summary, "report_path": summary_path.relative_to(base).as_posix()}
+            return {
+        **summary,
+        "report_path": data_path_reference(
+            summary_path, project_root=base, data_root=data_root
+        ),
+    }
 
         summary["status"] = "running"
         summary["last_repair"] = attempt_record["repair"]

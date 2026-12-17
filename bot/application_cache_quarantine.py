@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any
 
 from .bounded_io import BoundedReadError, enforce_json_depth
+from .data_paths import get_app_data_root, is_portable_data_mode
 from .application_cache import (
     MAX_APPLICATION_CACHE_CANDIDATES,
     _cache_roots_for_profile,
@@ -55,7 +56,10 @@ def _local_app_data(env: dict[str, str] | None = None) -> Path:
 
 
 def _quarantine_root(env: dict[str, str] | None = None) -> Path:
-    return _local_app_data(env) / "BOTPYTON" / "BrowserCacheQuarantine"
+    environ = os.environ if env is None else env
+    if is_portable_data_mode(environ=environ):
+        return get_app_data_root(environ=environ) / "pc-care" / "BrowserCacheQuarantine"
+    return _local_app_data(environ) / "BOTPYTON" / "BrowserCacheQuarantine"
 
 
 def _path_has_link_from(path: Path, stop: Path) -> bool:
