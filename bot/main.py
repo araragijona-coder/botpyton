@@ -197,6 +197,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--execute-project-code", action="store_true", help="explicitly authorize execution of project tests/build scripts")
     parser.add_argument("--check-timeout", type=int, default=120, help="seconds allowed for --run-project-check (maximum 300)")
     parser.add_argument("--child-memory-limit-mb", type=int, help="explicit project-check memory cap in MB (64–1024; default adapts to available RAM)")
+    parser.add_argument("--resource-memory-limit-mb", type=int, choices=(2048, 4096),
+                        help="opt in to a strict Windows process-tree memory ceiling (2048 or 4096 MB); fails closed if unavailable")
     parser.add_argument("--create-workspace", metavar="TASK_ID", help="create a Git worktree on a dedicated local branch from a clean project")
     parser.add_argument("--workspace-status", metavar="PATH", help="inspect a worktree's current status and diff summary")
     parser.add_argument("--workspace-parent", metavar="PATH", help="directory outside the source repository for --create-workspace")
@@ -267,6 +269,30 @@ def main(argv: list[str] | None = None) -> int:
                         help="seconds per fixed test attempt for --autonomous-cycle (hard maximum: 120)")
     parser.add_argument("--memory", default=".cerebro/memory/state.json", help="memory file path")
     args = parser.parse_args(argv)
+    from .resource_manager import (
+        ResourceManagerError, apply_process_tree_memory_limit,
+        get_process_tree_resource_status, read_environment_memory_limit,
+    )
+    try:
+        environment_limit = read_environment_memory_limit()
+        requested_limit = args.resource_memory_limit_mb
+        if requested_limit is not None and environment_limit is not None and requested_limit != environment_limit:
+            raise ResourceManagerError(
+                "The CLI memory limit conflicts with BOTPYTON_RESOURCE_MEMORY_LIMIT_MB; restart with one matching selection"
+            )
+        selected_limit = requested_limit if requested_limit is not None else environment_limit
+        if selected_limit is not None:
+            apply_process_tree_memory_limit(selected_limit)
+    except ResourceManagerError as exc:
+        _print_json({
+            "status": "blocked",
+            "error": str(exc),
+            "resource_limit_enforced": False,
+            "requested_memory_limit_mb": args.resource_memory_limit_mb,
+            "network_used": False,
+            "ai_enabled": False,
+        })
+        return 2
     local_installation_requested = (
         args.local_installation_profile is not None
         or args.execute_local_installation
@@ -284,7 +310,7 @@ def main(argv: list[str] | None = None) -> int:
         conflicts = [
             name.replace("_", "-")
             for name, value in vars(args).items()
-            if name not in allowed_local_args and value != parser.get_default(name)
+            if name != "resource_memory_limit_mb" and name not in allowed_local_args and value != parser.get_default(name)
         ]
         if conflicts:
             parser.error(
@@ -341,7 +367,7 @@ def main(argv: list[str] | None = None) -> int:
             conflicts = [
                 name.replace("_", "-")
                 for name, value in vars(args).items()
-                if name not in allowed_spool_args and value != parser.get_default(name)
+                if name != "resource_memory_limit_mb" and name not in allowed_spool_args and value != parser.get_default(name)
             ]
             if conflicts:
                 raise ArchitectSpoolError(
@@ -409,7 +435,7 @@ def main(argv: list[str] | None = None) -> int:
             conflicts = [
                 name.replace("_", "-")
                 for name, value in vars(args).items()
-                if name not in allowed_order_args and value != parser.get_default(name)
+                if name != "resource_memory_limit_mb" and name not in allowed_order_args and value != parser.get_default(name)
             ]
             if conflicts:
                 raise ArchitectOrderError(
@@ -626,7 +652,7 @@ def main(argv: list[str] | None = None) -> int:
             conflicts = [
                 name.replace("_", "-")
                 for name, value in vars(args).items()
-                if name not in allowed_preflight_args and value != parser.get_default(name)
+                if name != "resource_memory_limit_mb" and name not in allowed_preflight_args and value != parser.get_default(name)
             ]
             if conflicts:
                 raise GitHubOpsError(
@@ -645,7 +671,7 @@ def main(argv: list[str] | None = None) -> int:
             conflicts = [
                 name.replace("_", "-")
                 for name, value in vars(args).items()
-                if name not in allowed_matrix_args and value != parser.get_default(name)
+                if name != "resource_memory_limit_mb" and name not in allowed_matrix_args and value != parser.get_default(name)
             ]
             if conflicts:
                 raise OrchestrationError(
@@ -659,7 +685,7 @@ def main(argv: list[str] | None = None) -> int:
             raise GitHubOpsError("--github-branch and --github-intent require --github-preflight")
         if args.run_order:
             ignored_for_order = {
-                "run_order", "project_root", "memory", "check_timeout",
+                "run_order", "project_root", "memory", "resource_memory_limit_mb", "check_timeout",
                 "child_memory_limit_mb", "cycle_max_attempts", "cycle_timeout",
             }
             conflicts = []
@@ -888,7 +914,9 @@ def main(argv: list[str] | None = None) -> int:
         if args.pc_check:
             return print_pc_result(get_pc_care_report())
         if args.system_profile:
-            _print_json(get_system_profile(Path.cwd()))
+            profile = get_system_profile(Path.cwd())
+            profile["process_tree_resource_limit"] = get_process_tree_resource_status()
+            _print_json(profile)
             return 0
         if args.tools:
             _print_json(discover_tools())

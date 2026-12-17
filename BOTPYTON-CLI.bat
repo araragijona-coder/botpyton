@@ -3,6 +3,15 @@ setlocal
 cd /d "%~dp0"
 title BOTPYTON - trabajador local bajo demanda
 
+set "BOTPYTON_RESOURCE_MEMORY_LIMIT_MB="
+echo Perfil de memoria de BOTPYTON:
+echo   1. Adaptativo (recomendado; sin techo global adicional)
+echo   2. Maximo 2 GB para BOTPYTON y sus procesos hijos
+echo   3. Maximo 4 GB para BOTPYTON y sus procesos hijos
+choice /c 123 /n /m "Selecciona el perfil: "
+if errorlevel 3 set "BOTPYTON_RESOURCE_MEMORY_LIMIT_MB=4096"
+if errorlevel 2 set "BOTPYTON_RESOURCE_MEMORY_LIMIT_MB=2048"
+echo.
 :menu
 cls
 echo ==================================================

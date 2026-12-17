@@ -1,0 +1,63 @@
+# Fase 81 — Runtime portable y gestor de recursos
+
+**Base de trabajo:** 28df5d950b9d0786c2230e503e925abf6f00d78e  
+**Rama:** bot-bootstrap/phase-81-portable-runtime-resource-manager
+
+## Alcance de esta entrega (81.1)
+
+Se incorpora un límite opcional de memoria comprometida para el proceso principal de BotPyton y todos los procesos descendientes, mediante un Windows Job Object. Los perfiles admitidos son exactamente 2.048 MB y 4.096 MB. El perfil automático sigue siendo el predeterminado y conserva el comportamiento previo.
+
+Los lanzadores de Windows presentan tres elecciones al iniciar: automático, techo de 2 GB o techo de 4 GB. La selección se transmite al proceso mediante BOTPYTON_RESOURCE_MEMORY_LIMIT_MB. También se puede usar el CLI:
+
+~~~powershell
+python -m bot.main --resource-memory-limit-mb 2048 --system-profile
+python -m bot.main --resource-memory-limit-mb 4096 --autonomous-cycle
+~~~
+
+### Reglas de seguridad
+
+- El límite se aplica al proceso BotPyton actual y su árbol de descendientes, no solo a los procesos de herramientas.
+- El mecanismo limita memoria comprometida total del Job Object. No es una reserva de RAM física ni equivale exactamente al conjunto de trabajo mostrado por el Administrador de tareas.
+- Se exige al iniciar al menos 1.024 MB de memoria física disponible adicionales al techo solicitado. Por eso el perfil 2 GB requiere como mínimo 3.072 MB disponibles y el de 4 GB requiere 5.120 MB.
+- Si la medición de memoria no está disponible, la plataforma no es Windows, el Job Object no se puede crear o Windows rechaza la asignación (por ejemplo, por restricciones de un Job Object padre), el inicio solicitado se bloquea. No se continúa fingiendo que el límite está activo.
+- El identificador del Job Object permanece abierto durante la vida de BotPyton. Al cerrar el proceso, KILL_ON_JOB_CLOSE termina descendientes que sigan activos.
+- La selección no se puede cambiar dentro de una instancia activa; hay que cerrar y volver a iniciar BotPyton.
+- El techo no controla CPU, GPU, ancho de banda ni acceso a la red. Las operaciones locales siguen sin red; las operaciones GitHub/WinGet y el código de proyectos conservan sus permisos y límites separados.
+- El perfil automático no impone el nuevo techo global y mantiene los topes existentes del ejecutor para procesos de herramientas.
+
+## Estado del formato portable anterior
+
+El paquete actual BOTPYTON-portable.zip sigue siendo un archivo de código fuente: requiere Python 3.11+ instalado, no incluye intérprete, no es un EXE autónomo y no contiene estado de usuario, credenciales ni proyectos externos. Esta entrega no cambia ni exagera esa garantía.
+
+## Diseño objetivo de distribución portable
+
+La siguiente distribución debe separar instalación y datos para permitir actualizar/reemplazar el programa sin perder el estado del usuario:
+
+~~~text
+BOTPYTON-PORTABLE/
+  BotPyton.exe
+  runtime/
+  app/
+  data/
+    config/
+    memory/
+    queue/
+    reports/
+    audits/
+    backups/
+  logs/
+  projects/
+~~~
+
+El runtime debe empaquetarse desde una distribución CPython de Windows verificada, con hashes y pruebas de Tk/Tcl, módulos estándar, DLL y arquitectura. No se debe descargar ni ejecutar un intérprete desconocido en el equipo de destino. Se prefiere distribución de carpeta sobre EXE único para evitar extracción temporal y sobrecarga innecesaria.
+
+Los datos portables deben usar rutas relativas al directorio de datos, migraciones versionadas, escritura atómica, restauración y comprobación de integridad. Las credenciales no deben copiarse en texto plano: cada equipo debe autenticarse de nuevo o usar un almacén seguro del sistema (por ejemplo, Windows Credential Manager). Los proyectos externos solo deben incluirse por selección explícita.
+
+## Hitos pendientes
+
+- **81.2 — Datos portables:** mover memoria, cola, informes, auditorías, copias y configuración a un directorio de datos independiente, con migración compatible y rollback.
+- **81.3 — Runtime autocontenido:** producir una distribución Windows de carpeta que funcione sin Python preinstalado; comprobar arranque, Tk/Tcl, arquitectura, antivirus/SmartScreen, tamaño y consumo real.
+- **81.4 — Controles de recursos en interfaz:** mostrar perfil activo, RAM disponible y motivo de bloqueo; permitir modificar el perfil antes de reiniciar, nunca cambiarlo silenciosamente durante una tarea.
+- **81.5 — Pruebas de rendimiento:** medir memoria privada/comprometida y CPU en reposo, diagnóstico PC, inspección de repositorio y pruebas de proyecto; no fijar objetivos de consumo sin medición repetible.
+
+La red y el procesador pertenecen siempre al equipo anfitrión donde se ejecuta BotPyton. No se usa el hardware de otra computadora a distancia ni se crea un servicio de red local automáticamente.

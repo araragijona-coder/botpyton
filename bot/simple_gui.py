@@ -514,6 +514,15 @@ class SimpleBotPytonApp:
 
 
 def main() -> int:
+    from .resource_manager import ResourceManagerError, apply_environment_resource_limit
+    try:
+        apply_environment_resource_limit()
+    except ResourceManagerError as exc:
+        try:
+            messagebox.showerror("Perfil de memoria bloqueado", str(exc))
+        except tk.TclError:
+            print(f"Perfil de memoria bloqueado: {exc}")
+        return 2
     try:
         os.chdir(Path(__file__).resolve().parents[1])
         app = SimpleBotPytonApp()
