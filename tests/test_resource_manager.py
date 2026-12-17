@@ -150,8 +150,8 @@ class ResourceManagerTests(unittest.TestCase):
         from bot.main import main
 
         output = StringIO()
-        with mock.patch.object(os, "name", "posix"), \\
-             mock.patch.dict(os.environ, {ENV_MEMORY_LIMIT: "4096"}), \\
+        with mock.patch.object(os, "name", "posix"), \
+             mock.patch.dict(os.environ, {ENV_MEMORY_LIMIT: "4096"}), \
              redirect_stdout(output):
             exit_code = main(["--system-profile"])
         self.assertEqual(exit_code, 2)

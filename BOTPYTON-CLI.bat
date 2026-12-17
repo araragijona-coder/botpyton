@@ -7,7 +7,7 @@ set "BOTPYTON_RESOURCE_MEMORY_LIMIT_MB="
 echo Perfil de memoria de BOTPYTON:
 echo   1. Adaptativo (recomendado; sin techo global adicional)
 echo   2. Maximo 2 GB de memoria comprometida total para BOTPYTON
- echo   3. Maximo 4 GB de memoria comprometida total para BOTPYTON
+echo   3. Maximo 4 GB de memoria comprometida total para BOTPYTON
 choice /c 123 /n /m "Selecciona el perfil: "
 if errorlevel 2 set "BOTPYTON_RESOURCE_MEMORY_LIMIT_MB=2048"
 if errorlevel 3 set "BOTPYTON_RESOURCE_MEMORY_LIMIT_MB=4096"
