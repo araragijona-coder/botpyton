@@ -1,6 +1,9 @@
 from __future__ import annotations
 
+import json
 import os
+import subprocess
+import sys
 import unittest
 from pathlib import Path
 from contextlib import redirect_stdout
@@ -159,6 +162,59 @@ class ResourceManagerTests(unittest.TestCase):
         report = json.loads(output.getvalue())
         self.assertEqual(report["requested_memory_limit_mb"], 4096)
         self.assertFalse(report["resource_limit_enforced"])
+
+    def test_4gb_profile_requires_5120mb_available_and_is_applied_at_threshold(self):
+        fake_kernel = object()
+        with mock.patch.object(resource_manager.os, "name", "nt"), \\
+             mock.patch.object(resource_manager, "_available_memory_bytes", return_value=5 * 1024**3), \\
+             mock.patch.object(resource_manager, "_create_windows_job", return_value=(456, fake_kernel)) as create_job:
+            status = apply_process_tree_memory_limit(4096)
+        self.assertEqual(status["status"], "enforced")
+        self.assertEqual(status["memory_limit_mb"], 4096)
+        create_job.assert_called_once_with(4096)
+
+    def test_windows_job_assignment_failure_closes_unassigned_handle(self):
+        import ctypes
+
+        kernel32 = mock.MagicMock()
+        kernel32.CreateJobObjectW.return_value = 77
+        kernel32.SetInformationJobObject.return_value = 1
+        kernel32.GetCurrentProcess.return_value = 88
+        kernel32.AssignProcessToJobObject.return_value = 0
+        with mock.patch.object(ctypes, "WinDLL", return_value=kernel32, create=True), \\
+             mock.patch.object(ctypes, "get_last_error", return_value=5, create=True):
+            with self.assertRaisesRegex(ResourceManagerError, "place BotPyton.*winerror 5"):
+                resource_manager._create_windows_job(2048)
+        kernel32.CloseHandle.assert_called_once_with(77)
+
+    @unittest.skipUnless(os.name == "nt", "Windows Job Object integration test")
+    def test_real_windows_process_tree_job_object_is_applied_in_isolated_process(self):
+        available = resource_manager._available_memory_bytes()
+        if available is None or available < 3 * 1024**3:
+            self.skipTest("Less than 3072 MB of available physical memory for the 2 GB test profile")
+
+        environment = os.environ.copy()
+        environment.pop(ENV_MEMORY_LIMIT, None)
+        script = (
+            "import json; "
+            "from bot.resource_manager import apply_process_tree_memory_limit; "
+            "print(json.dumps(apply_process_tree_memory_limit(2048), sort_keys=True))"
+        )
+        result = subprocess.run(
+            [sys.executable, "-c", script],
+            cwd=Path(__file__).resolve().parents[1],
+            env=environment,
+            capture_output=True,
+            text=True,
+            timeout=15,
+            check=False,
+        )
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        status = json.loads(result.stdout.strip().splitlines()[-1])
+        self.assertEqual(status["status"], "enforced")
+        self.assertEqual(status["memory_limit_mb"], 2048)
+        self.assertEqual(status["scope"], "botpyton_process_and_descendants")
+        self.assertEqual(status["mechanism"], "windows_job_object_job_memory_limit")
 
     def test_windows_launcher_errorlevel_order_preserves_2gb_and_4gb_choices(self):
         root = Path(__file__).resolve().parents[1]

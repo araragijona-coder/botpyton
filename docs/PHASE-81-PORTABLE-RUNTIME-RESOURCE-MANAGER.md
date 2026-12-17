@@ -22,6 +22,7 @@ python -m bot.main --resource-memory-limit-mb 4096 --autonomous-cycle
 - Si la medición de memoria no está disponible, la plataforma no es Windows, el Job Object no se puede crear o Windows rechaza la asignación (por ejemplo, por restricciones de un Job Object padre), el inicio solicitado se bloquea. No se continúa fingiendo que el límite está activo.
 - El identificador del Job Object permanece abierto durante la vida de BotPyton. Al cerrar el proceso, KILL_ON_JOB_CLOSE termina descendientes que sigan activos.
 - La selección no se puede cambiar dentro de una instancia activa; hay que cerrar y volver a iniciar BotPyton.
+- Si BotPyton o una herramienta supera el techo y necesita reservar más memoria comprometida, una asignación puede fallar y la tarea puede terminar con error. El límite no cierra programas ajenos ni promete evitar toda paginación si la memoria física disponible cae durante el trabajo.
 - El techo no controla CPU, GPU, ancho de banda ni acceso a la red. Las operaciones locales siguen sin red; las operaciones GitHub/WinGet y el código de proyectos conservan sus permisos y límites separados.
 - El perfil automático no impone el nuevo techo global y mantiene los topes existentes del ejecutor para procesos de herramientas.
 
