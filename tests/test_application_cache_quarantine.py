@@ -495,7 +495,6 @@ class ApplicationCacheQuarantineTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             local, chosen, _untouched, env = self._fixture(tmp, now)
             data_root = Path(tmp) / "PortableData" / ".cerebro"
-            data_root.mkdir(parents=True)
             env["BOTPYTON_DATA_DIR"] = str(data_root)
             self.assertEqual(
                 _quarantine_root(env),

@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Any
 
 from .bounded_io import BoundedReadError, enforce_json_depth
-from .data_paths import get_app_data_root, is_portable_data_mode
+from .data_paths import ensure_data_directory, get_app_data_root, is_portable_data_mode
 from .application_cache import (
     MAX_APPLICATION_CACHE_CANDIDATES,
     _cache_roots_for_profile,
@@ -425,7 +425,10 @@ def quarantine_application_cache_candidates(
             })
 
         root = _quarantine_root(env)
-        if _path_has_link_from(root, _quarantine_base(env)):
+        base_root = _quarantine_base(env)
+        if is_portable_data_mode(environ=os.environ if env is None else env):
+            base_root = ensure_data_directory(data_root=base_root)
+        if _path_has_link_from(root, base_root):
             return {**base_report, "status": "cache_quarantine_blocked", "moved_count": 0, "note": "Quarantine root contains a link/reparse component."}
         root.mkdir(parents=True, exist_ok=True)
         if _is_link_or_reparse(root):
