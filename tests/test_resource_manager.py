@@ -165,8 +165,8 @@ class ResourceManagerTests(unittest.TestCase):
 
     def test_4gb_profile_requires_5120mb_available_and_is_applied_at_threshold(self):
         fake_kernel = object()
-        with mock.patch.object(resource_manager.os, "name", "nt"), \\
-             mock.patch.object(resource_manager, "_available_memory_bytes", return_value=5 * 1024**3), \\
+        with mock.patch.object(resource_manager.os, "name", "nt"), \
+             mock.patch.object(resource_manager, "_available_memory_bytes", return_value=5 * 1024**3), \
              mock.patch.object(resource_manager, "_create_windows_job", return_value=(456, fake_kernel)) as create_job:
             status = apply_process_tree_memory_limit(4096)
         self.assertEqual(status["status"], "enforced")
@@ -181,7 +181,7 @@ class ResourceManagerTests(unittest.TestCase):
         kernel32.SetInformationJobObject.return_value = 1
         kernel32.GetCurrentProcess.return_value = 88
         kernel32.AssignProcessToJobObject.return_value = 0
-        with mock.patch.object(ctypes, "WinDLL", return_value=kernel32, create=True), \\
+        with mock.patch.object(ctypes, "WinDLL", return_value=kernel32, create=True), \
              mock.patch.object(ctypes, "get_last_error", return_value=5, create=True):
             with self.assertRaisesRegex(ResourceManagerError, "place BotPyton.*winerror 5"):
                 resource_manager._create_windows_job(2048)
