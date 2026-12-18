@@ -1,8 +1,8 @@
 # Registro de integración de ramas
 
 **Fecha de auditoría:** 2026-12-17  
-**main verificado:** `bb997c4f9035fcbc005f8a182c2847dbcddb3ca6`  
-**Referencias revisadas:** 100 (incluye main).  
+**main base de esta actualización:** `d13ee8fa8f6ff0868a49ba9c9b5cda40d1b5109c`  
+**Referencias revisadas:** 101 (incluye main; 100 ramas no-main).  
 **PR históricos:** 55; fusionados: 55.
 
 ## Ramas incorporadas
@@ -73,6 +73,7 @@ Las siguientes referencias quedan marcadas con **( rama integrada )**. Las ramas
 - `bot-bootstrap/phase-78-report-backed-recovery` — **( rama integrada )** — PR #52 fusionado.
 - `bot-bootstrap/phase-80-1-installation-hardening` — **( rama integrada )** — Fast-forward integrado en main; F80 + F80.1, SHA bb997c4f9035fcbc005f8a182c2847dbcddb3ca6.
 - `bot-bootstrap/phase-80-local-project-installation` — **( rama integrada )** — Contenido de F80 incluido en F80.1 y, por tanto, en main.
+- `bot-bootstrap/phase-81-portable-runtime-resource-manager` — **( rama integrada )** — Fast-forward a main desde `28df5d950b9d0786c2230e503e925abf6f00d78e` hasta `d13ee8fa8f6ff0868a49ba9c9b5cda40d1b5109c` (14 commits); CI Linux y Windows aprobada, 613 pruebas en cada suite, además del smoke test Windows y la prueba real de Job Object.
 - `docs/branch-audit-closeout-20261023` — **( rama integrada )** — PR #55 fusionado.
 - `feat/phase-23-software-architect-kernel` — **( rama integrada )** — PR #23 fusionado.
 - `feat/phase-24-evidence-based-recovery` — **( rama integrada )** — PR #24 fusionado.
@@ -120,3 +121,6 @@ Las siguientes referencias quedan marcadas con **( rama integrada )**. Las ramas
 - Los PR fusionados y las ramas ancestras se conservaron como referencias históricas; no se borraron.
 - El marcador solicitado se registra en este inventario. Los nombres literales de ramas de Git no admiten espacios, por lo que no se les puede añadir exactamente el texto con espacios `( rama integrada )` como sufijo de ref.
 - La rama experimental de reparación con IA queda separada y no se presenta como integrada.
+
+- Fase 81 se integró sin force-push mediante fast-forward. La rama histórica se conserva para trazabilidad.
+- El único experimento que permanece fuera es `feat/phase-28-bounded-ai-repair-cycle`: añade llamadas a OpenRouter y ejecución de un ciclo de reparación con IA externa, incompatible con la política vigente de BotPyton determinista y offline. No se integró ni se alteró esa referencia.
